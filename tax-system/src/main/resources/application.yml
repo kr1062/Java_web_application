@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  main:
+    allow-circular-references: true
+  application:
+    name: tax-system
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tax_accounting_system
+    username: postgres
+    password: postgres
+    hikari:
+      connection-timeout: 10000
+
+jwt:
+  secret: mySuperSecretKeyForJWTTokenGenerationMustBeLongEnough1234567890abcdef
+  expiration: 86400000
