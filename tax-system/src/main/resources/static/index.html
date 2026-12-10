@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ИСНУ — Налоговый учёт</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<!-- ЛОГИН -->
+<div id="login-page" class="login-page">
+    <div class="login-container">
+        <div class="login-brand">
+            <div class="brand-icon">⚖️</div>
+            <h1>ИСНУ</h1>
+            <p>Информационно-справочная система<br>налогового учёта</p>
+        </div>
+        <form class="login-form" onsubmit="event.preventDefault(); doLogin();">
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="login-email" value="admin@tax.ru" autocomplete="email">
+            </div>
+            <div class="input-group">
+                <label>Пароль</label>
+                <input type="password" id="login-password" value="password" autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Войти в систему</button>
+            <p id="login-error" class="error-text"></p>
+        </form>
+        <div class="login-demo">
+            <strong>Демо-доступ:</strong>
+            <div class="demo-accounts">
+                <div><span class="role-badge role-admin">ADMIN</span> admin@tax.ru / password</div>
+                <div><span class="role-badge role-inspector">INSPECTOR</span> inspector@tax.ru / password</div>
+                <div><span class="role-badge role-taxpayer">TAXPAYER</span> taxpayer@tax.ru / password</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ПРИЛОЖЕНИЕ -->
+<div id="app-page" class="app-layout" style="display:none;">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon-sm">⚖️</span>
+            <span class="brand-text">ИСНУ</span>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')">
+                <span class="nav-icon">📊</span> Дашборд
+            </button>
+            <button class="nav-item" data-section="taxpayers" onclick="showSection('taxpayers')">
+                <span class="nav-icon">👥</span> Налогоплательщики
+            </button>
+            <button class="nav-item" data-section="declarations" onclick="showSection('declarations')">
+                <span class="nav-icon">📄</span> Декларации
+            </button>
+            <button class="nav-item admin-only" data-section="users" onclick="showSection('users')">
+                <span class="nav-icon">🔐</span> Пользователи
+            </button>
+            <button class="nav-item" data-section="about" onclick="showSection('about')">
+                <span class="nav-icon">ℹ️</span> Об авторе
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="user-avatar">A</div>
+                <div class="user-meta">
+                    <div class="user-name" id="user-name">—</div>
+                    <div class="user-role-badge" id="user-role">—</div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="doLogout()">Выйти</button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+        <!-- ДАШБОРД -->
+        <section id="section-dashboard" class="page-section">
+            <div class="page-header">
+                <h1>Дашборд</h1>
+                <p class="page-subtitle">Обзор системы налогового учёта</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-taxpayers">0</div>
+                        <div class="stat-label">Налогоплательщиков</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-green">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-accruals">0</div>
+                        <div class="stat-label">Начислений</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-purple">
+                    <div class="stat-icon">📄</div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-declarations">0</div>
+                        <div class="stat-label">Деклараций</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-red">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-overdue">0</div>
+                        <div class="stat-label">Просрочено</div>
+                    </div>
+                </div>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Начисления по статусам</h3>
+                    <canvas id="chart-status"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Налогоплательщики по типам</h3>
+                    <canvas id="chart-type"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- НАЛОГОПЛАТЕЛЬЩИКИ -->
+        <section id="section-taxpayers" class="page-section" style="display:none;">
+            <div class="page-header">
+                <div>
+                    <h1>Налогоплательщики</h1>
+                    <p class="page-subtitle">Реестр и управление</p>
+                </div>
+                <button class="btn btn-primary" onclick="openTaxpayerModal()">+ Добавить</button>
+            </div>
+            <div class="filters-row">
+                <input type="text" id="filter-name" placeholder="🔍 Поиск по названию или ИНН..." oninput="debounceLoad()">
+                <select id="filter-type" onchange="loadTaxpayers()">
+                    <option value="">Все типы</option>
+                    <option value="LEGAL_ENTITY">Юр. лица</option>
+                    <option value="INDIVIDUAL">Физ. лица</option>
+                    <option value="INDIVIDUAL_ENTREPRENEUR">ИП</option>
+                </select>
+            </div>
+            <div class="table-card">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th onclick="sortTable('id')">ID</th>
+                        <th onclick="sortTable('inn')">ИНН</th>
+                        <th onclick="sortTable('name')">Название</th>
+                        <th onclick="sortTable('taxpayerType')">Тип</th>
+                        <th onclick="sortTable('registrationDate')">Дата рег.</th>
+                        <th>Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody id="taxpayers-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- КАРТОЧКА НАЛОГОПЛАТЕЛЬЩИКА -->
+        <section id="section-taxpayer-card" class="page-section" style="display:none;">
+            <button class="btn btn-ghost" onclick="showSection('taxpayers')">← Назад</button>
+            <div class="taxpayer-header" id="taxpayer-card-header"></div>
+            <div class="tabs">
+                <button class="tab active" data-tab="accruals" onclick="showCardTab('accruals')">Начисления</button>
+                <button class="tab" data-tab="declarations" onclick="showCardTab('declarations')">Декларации</button>
+                <button class="tab" data-tab="payments" onclick="showCardTab('payments')">Платежи</button>
+            </div>
+            <div id="tab-accruals" class="tab-content">
+                <div class="tab-toolbar">
+                    <h3>Начисления</h3>
+                    <button class="btn btn-primary" onclick="openAccrualModal()">+ Добавить</button>
+                </div>
+                <div class="table-card">
+                    <table class="data-table">
+                        <thead><tr><th>Налог</th><th>Период</th><th>Сумма</th><th>Оплачено</th><th>Статус</th><th>Срок</th><th></th></tr></thead>
+                        <tbody id="accruals-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="tab-declarations" class="tab-content" style="display:none;">
+                <div class="tab-toolbar">
+                    <h3>Декларации</h3>
+                    <button class="btn btn-primary" onclick="openDeclarationModal()">+ Создать</button>
+                </div>
+                <div class="table-card">
+                    <table class="data-table">
+                        <thead><tr><th>Налог</th><th>Период</th><th>Сумма</th><th>Статус</th><th>Причина</th><th>Файлы</th><th></th></tr></thead>
+                        <tbody id="declarations-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="tab-payments" class="tab-content" style="display:none;">
+                <div class="tab-toolbar">
+                    <h3>Платежи</h3>
+                    <button class="btn btn-primary" onclick="openPaymentModal()">+ Добавить</button>
+                </div>
+                <div class="table-card">
+                    <table class="data-table">
+                        <thead><tr><th>Сумма</th><th>Дата</th><th>Документ</th><th>Начисление</th></tr></thead>
+                        <tbody id="payments-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ДЕКЛАРАЦИИ -->
+        <section id="section-declarations" class="page-section" style="display:none;">
+            <div class="page-header">
+                <div>
+                    <h1>Декларации</h1>
+                    <p class="page-subtitle">Все декларации системы</p>
+                </div>
+            </div>
+            <div class="filters-row">
+                <select id="decl-filter-status" onchange="loadAllDeclarations()">
+                    <option value="">Все статусы</option>
+                    <option value="DRAFT">Черновик</option>
+                    <option value="SUBMITTED">На проверке</option>
+                    <option value="APPROVED">Одобрена</option>
+                    <option value="REJECTED">Отклонена</option>
+                </select>
+            </div>
+            <div class="table-card">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>Налогоплательщик</th><th>Налог</th><th>Период</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead>
+                    <tbody id="all-declarations-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ПОЛЬЗОВАТЕЛИ -->
+        <section id="section-users" class="page-section" style="display:none;">
+            <div class="page-header">
+                <div>
+                    <h1>Пользователи</h1>
+                    <p class="page-subtitle">Управление доступом</p>
+                </div>
+                <button class="btn btn-primary" onclick="openUserModal()">+ Добавить</button>
+            </div>
+            <div class="table-card">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>Email</th><th>ФИО</th><th>Роль</th></tr></thead>
+                    <tbody id="users-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ОБ АВТОРЕ -->
+        <section id="section-about" class="page-section" style="display:none;">
+            <div class="page-header">
+                <h1>Об авторе</h1>
+            </div>
+            <div class="about-card">
+                <div class="about-hero">
+                    <div class="about-icon">👨‍💻</div>
+                    <div>
+                        <h2>Курсовая работа</h2>
+                        <p class="about-subtitle">«Информационно-справочная система налогового учёта»</p>
+                    </div>
+                </div>
+                <div class="about-section">
+                    <h3>Технологии</h3>
+                    <div class="tech-grid">
+                        <div class="tech-item"><span class="tech-dot java"></span>Java 21</div>
+                        <div class="tech-item"><span class="tech-dot spring"></span>Spring Boot 3.2</div>
+                        <div class="tech-item"><span class="tech-dot security"></span>Spring Security</div>
+                        <div class="tech-item"><span class="tech-dot jwt"></span>JWT</div>
+                        <div class="tech-item"><span class="tech-dot jpa"></span>Spring Data JPA</div>
+                        <div class="tech-item"><span class="tech-dot pg"></span>PostgreSQL</div>
+                        <div class="tech-item"><span class="tech-dot hibernate"></span>Hibernate</div>
+                        <div class="tech-item"><span class="tech-dot rest"></span>REST API</div>
+                        <div class="tech-item"><span class="tech-dot html"></span>HTML5 / CSS3</div>
+                        <div class="tech-item"><span class="tech-dot js"></span>JavaScript</div>
+                        <div class="tech-item"><span class="tech-dot chart"></span>Chart.js</div>
+                    </div>
+                </div>
+                <div class="about-section">
+                    <h3>Реализованный функционал</h3>
+                    <ul class="features-list">
+                        <li>Трёхзвенная архитектура (Клиент → REST API → БД)</li>
+                        <li>JWT-авторизация с разделением ролей (ADMIN / INSPECTOR / TAXPAYER)</li>
+                        <li>Полный CRUD налогоплательщиков и начислений</li>
+                        <li>Поиск, фильтрация и сортировка данных</li>
+                        <li>Связь «родитель-дочка» (Налогоплательщик → Начисления/Декларации/Платежи)</li>
+                        <li>Интерактивные диаграммы статистики</li>
+                        <li>Централизованная обработка ошибок</li>
+                        <li>Загрузка файлов для деклараций</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- МОДАЛКА -->
+<div id="modal-overlay" class="modal-overlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3 id="modal-title">Заголовок</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeModal()">Отмена</button>
+            <button class="btn btn-primary" id="modal-save-btn">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container" class="toast-container"></div>
+
+<script src="/script.js"></script>
+</body>
+</html>

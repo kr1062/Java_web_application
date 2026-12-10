@@ -28,6 +28,7 @@ public class AuthController {
             String token = jwtService.generateToken(user);
             return ResponseEntity.ok(new AuthResponse(token, user.getEmail(), user.getRole().name()));
         } catch (Exception e) {
+            System.out.println(">>> LOGIN ERROR: " + e.getClass().getSimpleName() + " -> " + e.getMessage());
             return ResponseEntity.status(401).body("Invalid email or password");
         }
     }
