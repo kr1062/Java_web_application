@@ -1,0 +1,12 @@
+# Главный файл миграций Liquibase.
+# Каждый набор изменений выполняется один раз; факт выполнения фиксируется в таблице DATABASECHANGELOG.
+databaseChangeLog:
+  - include:
+      file: changes/001-create-tables.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-create-indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/003-seed-data.sql
+      relativeToChangelogFile: true

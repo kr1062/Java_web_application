@@ -11,5 +11,6 @@ public interface UserService {
     UserResponseList findAll();
     UserResponse findById(Long id);
     UserResponse save(UserRequest userRequest);
-    void deleteById(Long id);
+    /** Удаляет пользователя; currentEmail — администратор, выполняющий операцию (себя удалить нельзя). */
+    void deleteById(Long id, String currentEmail);
 }

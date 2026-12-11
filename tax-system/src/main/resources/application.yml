@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   error:
     include-message: always
     whitelabel:
@@ -12,20 +12,49 @@ spring:
     name: tax-system
   jpa:
     hibernate:
+      # Схему создаёт Liquibase, Hibernate только сверяет её с сущностями
       ddl-auto: validate
     show-sql: false
-    open-in-view: true
+    open-in-view: false
   datasource:
-    url: jdbc:postgresql://localhost:5432/tax_accounting_system
-    username: postgres
-    password: postgres
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tax_accounting_system}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
     hikari:
       connection-timeout: 10000
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: ${LIQUIBASE_ENABLED:true}
   servlet:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
 
+app:
+  upload-dir: ${UPLOAD_DIR:uploads}
+
 jwt:
-  secret: mySuperSecretKeyForJWTTokenGenerationMustBeLongEnough1234567890abcdef
-  expiration: 86400000
+  secret: ${JWT_SECRET:mySuperSecretKeyForJWTTokenGenerationMustBeLongEnough1234567890abcdef}
+  expiration: ${JWT_EXPIRATION:86400000}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    persist-authorization: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  config: classpath:log4j2-spring.xml

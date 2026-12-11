@@ -1,0 +1,43 @@
+# Запуск всей системы: docker compose up -d --build
+# Приложение: http://localhost:8080, Swagger UI: http://localhost:8080/swagger-ui.html
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tax-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-tax_accounting_system}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ./tax-system
+    image: tax-system:latest
+    container_name: tax-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-tax_accounting_system}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      JWT_SECRET: ${JWT_SECRET:-mySuperSecretKeyForJWTTokenGenerationMustBeLongEnough1234567890abcdef}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - uploads:/app/uploads
+      - ./logs:/app/logs
+
+volumes:
+  db-data:
+  uploads:

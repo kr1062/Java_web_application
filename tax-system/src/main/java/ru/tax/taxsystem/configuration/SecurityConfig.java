@@ -19,6 +19,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import ru.tax.taxsystem.security.JsonSecurityHandlers;
 import ru.tax.taxsystem.security.JwtFilter;
 
 import java.util.List;
@@ -30,35 +31,39 @@ import java.util.List;
 public class SecurityConfig {
     private final JwtFilter jwtFilter;
     private final UserDetailsService userDetailsService;
+    private final JsonSecurityHandlers securityHandlers;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+                // API без сеансов и cookie: токен передаётся в заголовке, поэтому CSRF-атака невозможна
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                                        + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'")))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(securityHandlers)
+                        .accessDeniedHandler(securityHandlers))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/", "/*.css", "/*.js", "/*.html", "/favicon.ico", "/static/**").permitAll()
+                        .requestMatchers("/api/v1/auth/login").permitAll()
+                        .requestMatchers("/", "/index.html", "/*.css", "/*.js", "/favicon.ico", "/error").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
 
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-
-                        .requestMatchers(HttpMethod.GET, "/api/v1/tax-types/**").authenticated()
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/taxpayers/**").hasAnyRole("ADMIN", "INSPECTOR")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/taxpayers/**").hasAnyRole("ADMIN", "INSPECTOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/taxpayers/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/taxpayers/**").authenticated()
 
                         .requestMatchers(HttpMethod.POST, "/api/v1/accruals/**").hasAnyRole("ADMIN", "INSPECTOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/accruals/**").hasAnyRole("ADMIN", "INSPECTOR")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/accruals/**").authenticated()
 
                         .requestMatchers(HttpMethod.PUT, "/api/v1/declarations/*/review").hasAnyRole("ADMIN", "INSPECTOR")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/declarations/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/declarations/**").authenticated()
-
-                        .requestMatchers("/api/v1/payments/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/declarations").hasAnyRole("ADMIN", "INSPECTOR")
 
                         .requestMatchers("/api/v1/statistics/**").hasAnyRole("ADMIN", "INSPECTOR")
 

@@ -12,7 +12,8 @@ public interface TaxpayerService {
     TaxpayerResponse update(Long id, TaxpayerRequest request);
     void deleteById(Long id);
 
-    TaxpayerResponseList search(String query);
+    /** Поиск по названию или ИНН с необязательным фильтром по типу. */
+    TaxpayerResponseList search(String query, String type);
 
     TaxpayerResponseList findByType(String type);
     TaxpayerResponseList findMyTaxpayer(String email);

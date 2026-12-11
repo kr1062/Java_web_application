@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Конфигурация журналирования Log4j2. В коде приложения используется только фасад SLF4J
+  (org.slf4j.Logger / аннотация @Slf4j), Log4j2 выступает его реализацией.
+  Журнал пишется в консоль и в файл logs/tax-system.log с ежедневной ротацией и сжатием архивов.
+-->
+<Configuration status="WARN" monitorInterval="30">
+    <Properties>
+        <Property name="logDir">${env:LOG_DIR:-logs}</Property>
+        <Property name="PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%15.15t] [%X{requestId}] %-40.40c{1.} : %m%n%throwable</Property>
+        <Property name="CONSOLE_PATTERN">%d{HH:mm:ss.SSS} %highlight{%-5level} [%15.15t] [%X{requestId}] %style{%-40.40c{1.}}{cyan} : %m%n%throwable</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${CONSOLE_PATTERN}" charset="UTF-8" disableAnsi="false"/>
+        </Console>
+
+        <RollingFile name="File"
+                     fileName="${logDir}/tax-system.log"
+                     filePattern="${logDir}/tax-system-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${PATTERN}" charset="UTF-8"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+                <SizeBasedTriggeringPolicy size="10 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+
+        <!-- Отдельный журнал событий безопасности: входы, отказы в доступе -->
+        <RollingFile name="SecurityFile"
+                     fileName="${logDir}/security.log"
+                     filePattern="${logDir}/security-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="${PATTERN}" charset="UTF-8"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+                <SizeBasedTriggeringPolicy size="10 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30"/>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="ru.tax.taxsystem" level="DEBUG" additivity="false">
+            <AppenderRef ref="Console" level="INFO"/>
+            <AppenderRef ref="File"/>
+        </Logger>
+        <Logger name="ru.tax.taxsystem.security" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+            <AppenderRef ref="SecurityFile"/>
+        </Logger>
+        <!-- Входы в систему (успешные и неудачные) также попадают в журнал безопасности -->
+        <Logger name="ru.tax.taxsystem.controller.AuthController" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+            <AppenderRef ref="SecurityFile"/>
+        </Logger>
+        <Logger name="liquibase" level="INFO"/>
+        <Logger name="org.hibernate.SQL" level="WARN"/>
+        <Logger name="org.springframework.security" level="WARN"/>
+
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Root>
+    </Loggers>
+</Configuration>
