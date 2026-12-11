@@ -2,6 +2,7 @@ package ru.tax.taxsystem.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import ru.tax.taxsystem.dto.*;
 import ru.tax.taxsystem.service.TaxpayerService;
@@ -14,7 +15,13 @@ public class TaxpayerController {
     private final TaxpayerService taxpayerService;
 
     @GetMapping
-    public ResponseEntity<TaxpayerResponseList> getAll() {
+    public ResponseEntity<TaxpayerResponseList> getAll(Authentication authentication) {
+        boolean isTaxpayer = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_TAXPAYER"));
+
+        if (isTaxpayer) {
+            return ResponseEntity.ok(taxpayerService.findMyTaxpayer(authentication.getName()));
+        }
         return ResponseEntity.ok(taxpayerService.findAll());
     }
 
@@ -39,13 +46,25 @@ public class TaxpayerController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/search/name")
-    public ResponseEntity<TaxpayerResponseList> searchByName(@RequestParam String name) {
-        return ResponseEntity.ok(taxpayerService.findByName(name));
+    @GetMapping("/search")
+    public ResponseEntity<TaxpayerResponseList> search(@RequestParam String query, Authentication authentication) {
+        boolean isTaxpayer = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_TAXPAYER"));
+
+        if (isTaxpayer) {
+            return ResponseEntity.ok(taxpayerService.findMyTaxpayer(authentication.getName()));
+        }
+        return ResponseEntity.ok(taxpayerService.search(query));
     }
 
     @GetMapping("/search/type")
-    public ResponseEntity<TaxpayerResponseList> filterByType(@RequestParam String type) {
+    public ResponseEntity<TaxpayerResponseList> filterByType(@RequestParam String type, Authentication authentication) {
+        boolean isTaxpayer = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_TAXPAYER"));
+
+        if (isTaxpayer) {
+            return ResponseEntity.ok(taxpayerService.findMyTaxpayer(authentication.getName()));
+        }
         return ResponseEntity.ok(taxpayerService.findByType(type));
     }
 }

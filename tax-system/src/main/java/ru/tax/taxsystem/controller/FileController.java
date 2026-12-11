@@ -3,7 +3,6 @@ package ru.tax.taxsystem.controller;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,10 +36,15 @@ public class FileController {
         try {
             Files.list(uploadDir)
                     .filter(p -> p.getFileName().toString().startsWith(id + "_"))
-                    .forEach(p -> files.add(Map.of(
-                            "name", p.getFileName().toString().replaceFirst(id + "_\\d+_", ""),
-                            "path", "/api/v1/declarations/" + id + "/file/" + p.getFileName().toString()
-                    )));
+                    .forEach(p -> {
+                        String fullName = p.getFileName().toString();
+                        String originalName = fullName.replaceFirst(id + "_\\d+_", "");
+                        files.add(Map.of(
+                                "name", originalName,
+                                "fileName", fullName,
+                                "path", "/api/v1/declarations/" + id + "/file/" + fullName
+                        ));
+                    });
         } catch (IOException ignored) {}
         return ResponseEntity.ok(files);
     }
@@ -53,6 +57,20 @@ public class FileController {
             return ResponseEntity.ok().body(content);
         } catch (IOException e) {
             return ResponseEntity.notFound().build();
+        }
+    }
+
+    @DeleteMapping("/{id}/file/{fileName}")
+    public ResponseEntity<?> deleteFile(@PathVariable Long id, @PathVariable String fileName) {
+        try {
+            Path file = uploadDir.resolve(fileName);
+            if (Files.exists(file) && fileName.startsWith(id + "_")) {
+                Files.delete(file);
+                return ResponseEntity.ok(Map.of("message", "Файл удален"));
+            }
+            return ResponseEntity.status(404).body(Map.of("message", "Файл не найден"));
+        } catch (IOException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Ошибка удаления: " + e.getMessage()));
         }
     }
 }

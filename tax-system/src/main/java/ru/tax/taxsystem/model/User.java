@@ -32,4 +32,7 @@ public class User {
     @Column(name = "created_at")
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
+    private Taxpayer taxpayer;
 }

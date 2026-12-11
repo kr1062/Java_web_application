@@ -11,6 +11,9 @@ public interface TaxpayerService {
     TaxpayerResponseList findAll();
     TaxpayerResponse update(Long id, TaxpayerRequest request);
     void deleteById(Long id);
-    TaxpayerResponseList findByName(String name);
+
+    TaxpayerResponseList search(String query);
+
     TaxpayerResponseList findByType(String type);
+    TaxpayerResponseList findMyTaxpayer(String email);
 }

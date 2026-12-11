@@ -9,6 +9,7 @@ public interface UserService {
     boolean existsByEmail(String email);
     User findByEmail(String email);
     UserResponseList findAll();
+    UserResponse findById(Long id);
     UserResponse save(UserRequest userRequest);
     void deleteById(Long id);
 }

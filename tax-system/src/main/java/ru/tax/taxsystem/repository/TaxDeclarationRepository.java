@@ -7,4 +7,5 @@ import java.util.List;
 public interface TaxDeclarationRepository extends JpaRepository<TaxDeclaration, Long> {
     List<TaxDeclaration> findByTaxpayerId(Long taxpayerId);
     List<TaxDeclaration> findByStatus(String status);
+    long countByStatus(String status);
 }

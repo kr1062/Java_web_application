@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import ru.tax.taxsystem.repository.TaxAccrualRepository;
 import ru.tax.taxsystem.repository.TaxpayerRepository;
 import ru.tax.taxsystem.repository.TaxDeclarationRepository;
+import java.math.BigDecimal;
 import java.util.*;
 
 @RestController
@@ -22,16 +23,23 @@ public class StatisticsController {
         stats.put("totalTaxpayers", taxpayerRepository.count());
         stats.put("totalAccruals", accrualRepository.count());
         stats.put("totalDeclarations", declarationRepository.count());
+
+        BigDecimal totalAmount = accrualRepository.sumTotalAmount();
+        BigDecimal totalDebt = accrualRepository.sumTotalDebt();
+
+        stats.put("totalAmount", totalAmount != null ? totalAmount : BigDecimal.ZERO);
+        stats.put("totalDebt", totalDebt != null ? totalDebt : BigDecimal.ZERO);
+
         return ResponseEntity.ok(stats);
     }
 
     @GetMapping("/by-status")
     public ResponseEntity<Map<String, Integer>> getByStatus() {
         Map<String, Integer> result = new HashMap<>();
-        result.put("PAID", accrualRepository.findByStatus("PAID").size());
-        result.put("OVERDUE", accrualRepository.findByStatus("OVERDUE").size());
-        result.put("ACCRUED", accrualRepository.findByStatus("ACCRUED").size());
-        result.put("PARTIALLY_PAID", accrualRepository.findByStatus("PARTIALLY_PAID").size());
+        result.put("PAID", (int) accrualRepository.countByStatus("PAID"));
+        result.put("OVERDUE", (int) accrualRepository.countByStatus("OVERDUE"));
+        result.put("ACCRUED", (int) accrualRepository.countByStatus("ACCRUED"));
+        result.put("PARTIALLY_PAID", (int) accrualRepository.countByStatus("PARTIALLY_PAID"));
         return ResponseEntity.ok(result);
     }
 

@@ -14,7 +14,8 @@ public class UserMapperImpl implements UserMapper {
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
-                user.getRole()
+                user.getRole(),
+                user.getIsActive()
         );
     }
     @Override

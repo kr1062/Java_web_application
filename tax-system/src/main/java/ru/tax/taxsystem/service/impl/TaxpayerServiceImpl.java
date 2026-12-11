@@ -54,10 +54,20 @@ public class TaxpayerServiceImpl implements TaxpayerService {
     @Override
     public TaxpayerResponse update(Long id, TaxpayerRequest request) {
         Taxpayer existing = getById(id);
-        if (request.getName() != null) existing.setName(request.getName());
-        if (request.getAddress() != null) existing.setAddress(request.getAddress());
-        if (request.getPhone() != null) existing.setPhone(request.getPhone());
-        if (request.getEmail() != null) existing.setEmail(request.getEmail());
+
+        if (request.getInn() != null && !request.getInn().equals(existing.getInn())) {
+            if (taxpayerRepository.existsByInn(request.getInn())) {
+                throw new InnAlreadyExistsException("Taxpayer with INN " + request.getInn() + " already exists");
+            }
+            existing.setInn(request.getInn());
+        }
+
+        existing.setName(request.getName());
+        existing.setAddress(request.getAddress());
+        existing.setPhone(request.getPhone());
+        existing.setEmail(request.getEmail());
+        existing.setKpp(request.getKpp());
+        existing.setOgrn(request.getOgrn());
         return taxpayerMapper.toResponse(taxpayerRepository.save(existing));
     }
 
@@ -68,19 +78,29 @@ public class TaxpayerServiceImpl implements TaxpayerService {
 
     @Transactional(readOnly = true)
     @Override
-    public TaxpayerResponseList findByName(String name) {
-        return taxpayerMapper.toResponseList(
-                taxpayerRepository.findByNameContainingIgnoreCase(name)
-        );
+    public TaxpayerResponseList search(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return taxpayerMapper.toResponseList(taxpayerRepository.findAll());
+        }
+        String term = query.trim();
+        List<Taxpayer> result = taxpayerRepository.findByNameContainingIgnoreCaseOrInnContaining(term, term);
+        return taxpayerMapper.toResponseList(result);
     }
 
     @Transactional(readOnly = true)
     @Override
     public TaxpayerResponseList findByType(String type) {
-        return taxpayerMapper.toResponseList(
-                taxpayerRepository.findByTaxpayerType(type)
-        );
+        return taxpayerMapper.toResponseList(taxpayerRepository.findByTaxpayerType(type));
     }
+
+    @Transactional(readOnly = true)
+    @Override
+    public TaxpayerResponseList findMyTaxpayer(String email) {
+        return taxpayerRepository.findByUserEmail(email)
+                .map(taxpayer -> taxpayerMapper.toResponseList(List.of(taxpayer)))
+                .orElseGet(() -> taxpayerMapper.toResponseList(List.of()));
+    }
+
     private Taxpayer getById(Long id) {
         return taxpayerRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Taxpayer with ID " + id + " not found"));

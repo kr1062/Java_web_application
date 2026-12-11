@@ -8,7 +8,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-<!-- ЛОГИН -->
 <div id="login-page" class="login-page">
     <div class="login-container">
         <div class="login-brand">
@@ -19,11 +18,11 @@
         <form class="login-form" onsubmit="event.preventDefault(); doLogin();">
             <div class="input-group">
                 <label>Email</label>
-                <input type="email" id="login-email" value="admin@tax.ru" autocomplete="email">
+                <input type="email" id="login-email" value="admin@tax.ru" autocomplete="email" required>
             </div>
             <div class="input-group">
                 <label>Пароль</label>
-                <input type="password" id="login-password" value="password" autocomplete="current-password">
+                <input type="password" id="login-password" value="password" autocomplete="current-password" required>
             </div>
             <button type="submit" class="btn btn-primary btn-block">Войти в систему</button>
             <p id="login-error" class="error-text"></p>
@@ -39,25 +38,26 @@
     </div>
 </div>
 
-<!-- ПРИЛОЖЕНИЕ -->
 <div id="app-page" class="app-layout" style="display:none;">
-    <!-- SIDEBAR -->
     <aside class="sidebar">
         <div class="sidebar-brand">
             <span class="brand-icon-sm">⚖️</span>
             <span class="brand-text">ИСНУ</span>
         </div>
         <nav class="sidebar-nav">
-            <button class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')">
+            <button class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')" id="nav-dashboard">
                 <span class="nav-icon">📊</span> Дашборд
             </button>
-            <button class="nav-item" data-section="taxpayers" onclick="showSection('taxpayers')">
+            <button class="nav-item" data-section="taxpayers" onclick="showSection('taxpayers')" id="nav-taxpayers">
                 <span class="nav-icon">👥</span> Налогоплательщики
             </button>
-            <button class="nav-item" data-section="declarations" onclick="showSection('declarations')">
+            <button class="nav-item" data-section="declarations" onclick="showSection('declarations')" id="nav-declarations">
                 <span class="nav-icon">📄</span> Декларации
             </button>
-            <button class="nav-item admin-only" data-section="users" onclick="showSection('users')">
+            <button class="nav-item" data-section="rates" onclick="showSection('rates')" id="nav-rates">
+                <span class="nav-icon">📈</span> Ставки
+            </button>
+            <button class="nav-item" data-section="users" onclick="showSection('users')" id="nav-users" style="display:none;">
                 <span class="nav-icon">🔐</span> Пользователи
             </button>
             <button class="nav-item" data-section="about" onclick="showSection('about')">
@@ -76,9 +76,7 @@
         </div>
     </aside>
 
-    <!-- MAIN -->
     <main class="main-content">
-        <!-- ДАШБОРД -->
         <section id="section-dashboard" class="page-section">
             <div class="page-header">
                 <h1>Дашборд</h1>
@@ -93,10 +91,17 @@
                     </div>
                 </div>
                 <div class="stat-card stat-green">
-                    <div class="stat-icon">📋</div>
+                    <div class="stat-icon">💰</div>
                     <div class="stat-info">
-                        <div class="stat-value" id="stat-accruals">0</div>
-                        <div class="stat-label">Начислений</div>
+                        <div class="stat-value" id="stat-total-amount">0 ₽</div>
+                        <div class="stat-label">Всего начислено</div>
+                    </div>
+                </div>
+                <div class="stat-card stat-red">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-total-debt">0 ₽</div>
+                        <div class="stat-label">Задолженность</div>
                     </div>
                 </div>
                 <div class="stat-card stat-purple">
@@ -104,13 +109,6 @@
                     <div class="stat-info">
                         <div class="stat-value" id="stat-declarations">0</div>
                         <div class="stat-label">Деклараций</div>
-                    </div>
-                </div>
-                <div class="stat-card stat-red">
-                    <div class="stat-icon">⚠️</div>
-                    <div class="stat-info">
-                        <div class="stat-value" id="stat-overdue">0</div>
-                        <div class="stat-label">Просрочено</div>
                     </div>
                 </div>
             </div>
@@ -126,14 +124,13 @@
             </div>
         </section>
 
-        <!-- НАЛОГОПЛАТЕЛЬЩИКИ -->
         <section id="section-taxpayers" class="page-section" style="display:none;">
             <div class="page-header">
                 <div>
                     <h1>Налогоплательщики</h1>
                     <p class="page-subtitle">Реестр и управление</p>
                 </div>
-                <button class="btn btn-primary" onclick="openTaxpayerModal()">+ Добавить</button>
+                <button class="btn btn-primary" onclick="openTaxpayerModal()" id="btn-add-taxpayer">+ Добавить</button>
             </div>
             <div class="filters-row">
                 <input type="text" id="filter-name" placeholder="🔍 Поиск по названию или ИНН..." oninput="debounceLoad()">
@@ -148,7 +145,7 @@
                 <table class="data-table">
                     <thead>
                     <tr>
-                        <th onclick="sortTable('id')">ID</th>
+                        <th onclick="sortTable('id')">№</th>
                         <th onclick="sortTable('inn')">ИНН</th>
                         <th onclick="sortTable('name')">Название</th>
                         <th onclick="sortTable('taxpayerType')">Тип</th>
@@ -161,9 +158,8 @@
             </div>
         </section>
 
-        <!-- КАРТОЧКА НАЛОГОПЛАТЕЛЬЩИКА -->
         <section id="section-taxpayer-card" class="page-section" style="display:none;">
-            <button class="btn btn-ghost" onclick="showSection('taxpayers')">← Назад</button>
+            <button class="btn btn-ghost" id="btn-back-taxpayers" onclick="showSection('taxpayers')">← Назад к списку</button>
             <div class="taxpayer-header" id="taxpayer-card-header"></div>
             <div class="tabs">
                 <button class="tab active" data-tab="accruals" onclick="showCardTab('accruals')">Начисления</button>
@@ -173,11 +169,11 @@
             <div id="tab-accruals" class="tab-content">
                 <div class="tab-toolbar">
                     <h3>Начисления</h3>
-                    <button class="btn btn-primary" onclick="openAccrualModal()">+ Добавить</button>
+                    <button class="btn btn-primary" onclick="openAccrualModal()" id="btn-add-accrual">+ Добавить начисление</button>
                 </div>
                 <div class="table-card">
                     <table class="data-table">
-                        <thead><tr><th>Налог</th><th>Период</th><th>Сумма</th><th>Оплачено</th><th>Статус</th><th>Срок</th><th></th></tr></thead>
+                        <thead><tr><th>Налог</th><th>Период</th><th>Сумма</th><th>Оплачено</th><th>Статус</th><th>Срок</th><th id="th-accrual-actions">Действия</th></tr></thead>
                         <tbody id="accruals-tbody"></tbody>
                     </table>
                 </div>
@@ -185,11 +181,11 @@
             <div id="tab-declarations" class="tab-content" style="display:none;">
                 <div class="tab-toolbar">
                     <h3>Декларации</h3>
-                    <button class="btn btn-primary" onclick="openDeclarationModal()">+ Создать</button>
+                    <button class="btn btn-primary" onclick="openDeclarationModal()" id="btn-add-declaration">+ Подать декларацию</button>
                 </div>
                 <div class="table-card">
                     <table class="data-table">
-                        <thead><tr><th>Налог</th><th>Период</th><th>Сумма</th><th>Статус</th><th>Причина</th><th>Файлы</th><th></th></tr></thead>
+                        <thead><tr><th>Налог</th><th>Период</th><th>Сумма</th><th>Статус</th><th>Причина</th><th>Файлы</th><th id="th-decl-actions">Действия</th></tr></thead>
                         <tbody id="declarations-tbody"></tbody>
                     </table>
                 </div>
@@ -197,7 +193,7 @@
             <div id="tab-payments" class="tab-content" style="display:none;">
                 <div class="tab-toolbar">
                     <h3>Платежи</h3>
-                    <button class="btn btn-primary" onclick="openPaymentModal()">+ Добавить</button>
+                    <button class="btn btn-primary" onclick="openPaymentModal()" id="btn-add-payment">+ Внести платёж</button>
                 </div>
                 <div class="table-card">
                     <table class="data-table">
@@ -208,12 +204,11 @@
             </div>
         </section>
 
-        <!-- ДЕКЛАРАЦИИ -->
         <section id="section-declarations" class="page-section" style="display:none;">
             <div class="page-header">
                 <div>
                     <h1>Декларации</h1>
-                    <p class="page-subtitle">Все декларации системы</p>
+                    <p class="page-subtitle">Все декларации системы (на проверку)</p>
                 </div>
             </div>
             <div class="filters-row">
@@ -227,13 +222,25 @@
             </div>
             <div class="table-card">
                 <table class="data-table">
-                    <thead><tr><th>ID</th><th>Налогоплательщик</th><th>Налог</th><th>Период</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Налогоплательщик</th><th>Налог</th><th>Период</th><th>Сумма</th><th>Статус</th><th>Файлы</th><th>Действия</th></tr></thead>
                     <tbody id="all-declarations-tbody"></tbody>
                 </table>
             </div>
         </section>
 
-        <!-- ПОЛЬЗОВАТЕЛИ -->
+        <section id="section-rates" class="page-section" style="display:none;">
+            <div class="page-header">
+                <h1>Ставки по налогам</h1>
+                <p class="page-subtitle">Действующие налоговые ставки</p>
+            </div>
+            <div class="table-card">
+                <table class="data-table">
+                    <thead><tr><th>Налог</th><th>Ставка</th><th>Действует с</th><th>Действует по</th></tr></thead>
+                    <tbody id="rates-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
         <section id="section-users" class="page-section" style="display:none;">
             <div class="page-header">
                 <div>
@@ -244,13 +251,12 @@
             </div>
             <div class="table-card">
                 <table class="data-table">
-                    <thead><tr><th>ID</th><th>Email</th><th>ФИО</th><th>Роль</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Email</th><th>ФИО</th><th>Роль</th><th>Действия</th></tr></thead>
                     <tbody id="users-tbody"></tbody>
                 </table>
             </div>
         </section>
 
-        <!-- ОБ АВТОРЕ -->
         <section id="section-about" class="page-section" style="display:none;">
             <div class="page-header">
                 <h1>Об авторе</h1>
@@ -297,7 +303,6 @@
     </main>
 </div>
 
-<!-- МОДАЛКА -->
 <div id="modal-overlay" class="modal-overlay" onclick="closeModal()">
     <div class="modal" onclick="event.stopPropagation()">
         <div class="modal-header">
@@ -312,7 +317,6 @@
     </div>
 </div>
 
-<!-- TOAST -->
 <div id="toast-container" class="toast-container"></div>
 
 <script src="/script.js"></script>

@@ -1,5 +1,9 @@
 server:
   port: 8080
+  error:
+    include-message: always
+    whitelabel:
+      enabled: false
 
 spring:
   main:
@@ -11,9 +15,6 @@ spring:
       ddl-auto: validate
     show-sql: false
     open-in-view: true
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
   datasource:
     url: jdbc:postgresql://localhost:5432/tax_accounting_system
     username: postgres

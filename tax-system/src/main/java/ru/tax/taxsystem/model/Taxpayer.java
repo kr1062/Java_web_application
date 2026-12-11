@@ -39,6 +39,11 @@ public class Taxpayer {
     @Column(name = "tax_inspectorate_code")
     private String taxInspectorateCode;
 
+    // СВЯЗЬ: ссылка на пользователя (может быть null, если налогоплательщик без аккаунта)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", unique = true)
+    private User user;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;

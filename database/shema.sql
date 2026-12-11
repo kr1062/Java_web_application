@@ -40,7 +40,10 @@ CREATE TABLE taxpayers (
     email VARCHAR(100),
     registration_date DATE NOT NULL,
     tax_inspectorate_code VARCHAR(10),
-    created_by BIGINT REFERENCES users(id),
+    
+    user_id BIGINT UNIQUE REFERENCES users(id) ON DELETE SET NULL,
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CHECK (
@@ -67,7 +70,9 @@ CREATE TABLE tax_accruals (
     penalty DECIMAL(15,2) DEFAULT 0 CHECK (penalty >= 0),
     status VARCHAR(20) NOT NULL CHECK (status IN ('ACCRUED','PARTIALLY_PAID','PAID','OVERDUE')),
     period VARCHAR(20) NOT NULL,
-    created_by BIGINT REFERENCES users(id),
+    
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CHECK (paid_amount <= amount),
@@ -82,8 +87,10 @@ CREATE TABLE tax_declarations (
     declared_amount DECIMAL(15,2),
     status VARCHAR(20) NOT NULL CHECK (status IN ('DRAFT','SUBMITTED','APPROVED','REJECTED')),
     rejection_reason TEXT,
-    submitted_by BIGINT REFERENCES users(id),
-    reviewed_by BIGINT REFERENCES users(id),
+    
+    submitted_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -91,11 +98,13 @@ CREATE TABLE tax_declarations (
 CREATE TABLE payments (
     id BIGSERIAL PRIMARY KEY,
     taxpayer_id BIGINT NOT NULL REFERENCES taxpayers(id) ON DELETE CASCADE,
-    tax_accrual_id BIGINT REFERENCES tax_accruals(id),
+    tax_accrual_id BIGINT REFERENCES tax_accruals(id) ON DELETE SET NULL,
     amount DECIMAL(15,2) NOT NULL CHECK (amount > 0),
     payment_date DATE NOT NULL,
     document_number VARCHAR(50),
-    created_by BIGINT REFERENCES users(id),
+    
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

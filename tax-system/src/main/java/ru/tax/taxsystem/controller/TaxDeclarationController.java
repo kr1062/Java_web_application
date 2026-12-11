@@ -19,6 +19,11 @@ public class TaxDeclarationController {
         return ResponseEntity.ok(service.save(request));
     }
 
+    @GetMapping
+    public ResponseEntity<List<TaxDeclarationResponse>> getAll() {
+        return ResponseEntity.ok(service.findAll());
+    }
+
     @GetMapping("/taxpayer/{taxpayerId}")
     public ResponseEntity<List<TaxDeclarationResponse>> getByTaxpayer(@PathVariable Long taxpayerId) {
         return ResponseEntity.ok(service.findByTaxpayerId(taxpayerId));
@@ -32,5 +37,10 @@ public class TaxDeclarationController {
     @PutMapping("/{id}/review")
     public ResponseEntity<?> review(@PathVariable Long id, @RequestParam String status, @RequestParam(required = false) String reason) {
         return ResponseEntity.ok(service.review(id, status, reason));
+    }
+
+    @PutMapping("/{id}/submit")
+    public ResponseEntity<?> submit(@PathVariable Long id) {
+        return ResponseEntity.ok(service.submit(id));
     }
 }
